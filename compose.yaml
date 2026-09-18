@@ -1,0 +1,21 @@
+services:
+  service:
+    build: .
+    environment:
+      FOUNDATION_DATABASE_URL: sqlite:////app/data/foundation.db
+      FOUNDATION_ENVIRONMENT: container
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - foundation-data:/app/data
+      - foundation-backups:/app/backups
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  foundation-data:
+  foundation-backups:
