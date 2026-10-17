@@ -1,6 +1,6 @@
 # Work Item API
 
-A small API for tracking work, enforcing valid state changes, and checking database health.
+Track work items, enforce valid state changes, and check database health through a small HTTP API.
 
 It stores work; it does not execute it. There is no worker, scheduler, or queue in this repo.
 
