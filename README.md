@@ -1,6 +1,6 @@
-# Service Operating Foundation
+# Work Item API
 
-This is a small FastAPI service for recording work items and tracking their state. I built it to keep a few operational details explicit: startup vs readiness, valid state changes, database migrations, container networking, and recovery from backup.
+A small API for tracking work, enforcing valid state changes, and checking database health.
 
 It stores work; it does not execute it. There is no worker, scheduler, or queue in this repo.
 
