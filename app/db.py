@@ -1,4 +1,4 @@
-"""SQLAlchemy engine and request-scoped session lifecycle."""
+"""Database engine and session setup."""
 from collections.abc import Generator
 
 from sqlalchemy import create_engine
@@ -8,11 +8,11 @@ from app.config import get_settings
 
 
 class Base(DeclarativeBase):
-    """Base for persistent models."""
+    """Base class for database models."""
 
 
 def build_engine():
-    """Build the configured database engine."""
+    """Create an engine for the configured database URL."""
     url = get_settings().database_url
     kwargs: dict = {"pool_pre_ping": True}
     if url.startswith("sqlite"):
@@ -30,7 +30,7 @@ SessionLocal = sessionmaker(
 
 
 def get_db() -> Generator[Session, None, None]:
-    """Provide and close one database session per request."""
+    """Open a session for a request and close it afterwards."""
     db = SessionLocal()
     try:
         yield db

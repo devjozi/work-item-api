@@ -1,4 +1,4 @@
-"""FastAPI entry point, HTTP boundary, and process lifecycle."""
+"""HTTP routes and application startup/shutdown."""
 import logging
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Own process startup/shutdown resource checks."""
+    """Check the database on startup and close the engine on shutdown."""
     logger.info("starting service environment=%s", settings.environment)
     with SessionLocal() as db:
         check_database(db)
@@ -44,6 +44,11 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
+    description=(
+        "A small API for saving work items and tracking their state. "
+        "It checks database readiness and supports SQLite backup and restore; "
+        "it does not execute jobs."
+    ),
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -91,13 +96,13 @@ async def domain_error_handler(request: Request, exc: DomainError):
 
 @app.get("/health/live")
 def live() -> dict[str, str]:
-    """Process-only liveness signal."""
+    """Report whether the process responds."""
     return {"status": "live"}
 
 
 @app.get("/health/ready", response_model=None)
 def ready():
-    """Database-backed readiness signal."""
+    """Check database access, not just the process."""
     try:
         with SessionLocal() as db:
             check_database(db)

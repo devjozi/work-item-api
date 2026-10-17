@@ -1,21 +1,43 @@
 # Architecture
 
-HTTP client → FastAPI → domain operations → SQLAlchemy session → SQLite
+## Request path
 
-/health/live checks only the process. /health/ready crosses the persistence boundary with SELECT 1. Application routes read and write the durable work_items table.
+An HTTP request reaches FastAPI, which calls a domain function. The function reads or writes through a SQLAlchemy session; this example uses SQLite.
 
-The service lifecycle is owned at two levels. Requests own a database session and close it after each request. The FastAPI lifespan owns process startup/shutdown: startup checks persistence; shutdown disposes the engine.
+```
+Client → FastAPI route → domain function → SQLAlchemy → SQLite
+```
 
-The work-item lifecycle is an invariant, not an arbitrary string:
+The domain functions handle work-item creation, lookup, listing, and state changes. The API layer turns expected errors into HTTP responses with a code, message, and request ID.
 
-    pending → running → succeeded
-        ↓        ↓
-      failed ←───┘
-        ↓
-      pending
+## Work-item states
 
-Illegal transitions return HTTP 409. This gives a future worker a stable state contract without making this repository a job runner.
+A work item has an ID, name, state, optional JSON payload, optional error message, and created/updated timestamps.
 
-Inside the container the app listens on 0.0.0.0, but Compose publishes 127.0.0.1:8000:8000. There is no exposed database administration port.
+| Current state | Allowed next states |
+| --- | --- |
+| `pending` | `running`, `failed` |
+| `running` | `succeeded`, `failed` |
+| `failed` | `pending` |
+| `succeeded` | None |
 
-SQLite is the baseline because the first workload needs a self-contained local path. SQLAlchemy and FOUNDATION_DATABASE_URL keep the storage choice behind an interface so a later repository can change the backend without changing the HTTP contract.
+The rules live in `ALLOWED_TRANSITIONS`. The API rejects an invalid change with HTTP 409 rather than storing an arbitrary state. Repeating the current state is accepted; an actual change must follow the table.
+
+This service records state only. It does not claim a work item, run it, schedule it, or retry it.
+
+## Health and process lifecycle
+
+- `/health/live` returns whether the process can answer.
+- `/health/ready` runs `SELECT 1` against the database and returns HTTP 503 if that check fails.
+- Startup checks database access before serving requests.
+- Shutdown disposes the SQLAlchemy engine.
+
+The two health endpoints answer different questions. A live process may still be unable to use its database.
+
+## Container boundary
+
+Inside the container, Uvicorn listens on `0.0.0.0:8000`. Compose publishes it as `127.0.0.1:8000:8000`, so it is available from the host without being published on every network interface. The database has no separate published port.
+
+## Storage choice
+
+The default database is `data/foundation.db`. Set `FOUNDATION_DATABASE_URL` to configure another SQLAlchemy database URL. A different database also needs the right driver and a check that the migrations work with it; this repository only demonstrates the SQLite path.

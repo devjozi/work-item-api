@@ -1,4 +1,4 @@
-"""Consistent SQLite backup using SQLite's online backup API."""
+"""Create a consistent backup of the configured SQLite database."""
 from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3

@@ -1,4 +1,4 @@
-"""Validated SQLite restore."""
+"""Check a SQLite backup before replacing the configured database."""
 from pathlib import Path
 import shutil
 import sqlite3

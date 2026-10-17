@@ -1,11 +1,11 @@
-"""Environment-backed runtime configuration."""
+"""Settings loaded from the environment."""
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Service settings with a self-contained local default."""
+    """Configuration for the service."""
 
     model_config = SettingsConfigDict(
         env_prefix="FOUNDATION_",
@@ -13,7 +13,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "service-operating-foundation"
+    app_name: str = "Service Operating Foundation"
     environment: str = "local"
     host: str = "127.0.0.1"
     port: int = 8000
@@ -23,5 +23,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    """Parse configuration once per process."""
+    """Read settings once and cache them for this process."""
     return Settings()

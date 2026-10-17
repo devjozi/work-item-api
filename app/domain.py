@@ -1,4 +1,4 @@
-"""Persistent model, API contracts, and domain invariants."""
+"""Database model, API schemas, and work-item operations."""
 from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
@@ -12,7 +12,7 @@ from app.db import Base
 
 
 class WorkItemState(StrEnum):
-    """Allowed lifecycle states for a durable work item."""
+    """States a work item can move through."""
 
     PENDING = "pending"
     RUNNING = "running"
@@ -21,7 +21,7 @@ class WorkItemState(StrEnum):
 
 
 class WorkItem(Base):
-    """Small durable unit intentionally designed for later consumers."""
+    """A saved work item; this service tracks it but does not run it."""
 
     __tablename__ = "work_items"
 
@@ -41,21 +41,21 @@ class WorkItem(Base):
 
 
 class WorkItemCreate(BaseModel):
-    """Create request."""
+    """Fields accepted when creating a work item."""
 
     name: str = Field(min_length=1, max_length=160)
     payload: dict[str, Any] | None = None
 
 
 class WorkItemStateUpdate(BaseModel):
-    """State transition request."""
+    """Fields accepted when changing a work item's state."""
 
     state: WorkItemState
     error_message: str | None = Field(default=None, max_length=2000)
 
 
 class WorkItemResponse(BaseModel):
-    """Stable API response."""
+    """Fields returned by the work-item API."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -77,7 +77,7 @@ ALLOWED_TRANSITIONS: dict[WorkItemState, set[WorkItemState]] = {
 
 
 class DomainError(Exception):
-    """Expected client-visible domain failure."""
+    """An error that the API returns to the client."""
 
     status_code = 500
     code = "domain_error"
@@ -98,12 +98,12 @@ class InvalidTransitionError(DomainError):
 
 
 def utc_now() -> datetime:
-    """Return an explicit UTC timestamp."""
+    """Return the current UTC timestamp."""
     return datetime.now(timezone.utc)
 
 
 def create_work_item(db: Session, command: WorkItemCreate) -> WorkItem:
-    """Create durable pending work; do not imply that execution occurred."""
+    """Save a new work item in the pending state."""
     now = utc_now()
     item = WorkItem(
         name=command.name.strip(),
@@ -154,5 +154,5 @@ def update_state(db: Session, item_id: UUID, command: WorkItemStateUpdate) -> Wo
 
 
 def check_database(db: Session) -> None:
-    """Cross the persistence boundary with a minimal query."""
+    """Run a small query to check that the database responds."""
     db.execute(text("SELECT 1"))

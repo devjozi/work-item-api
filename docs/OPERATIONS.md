@@ -1,27 +1,67 @@
-# Operations
+# Running and recovery
 
-## Startup
+## Local setup
 
-make run migrates first, then starts Uvicorn. Container startup follows the same order. A migration failure prevents the service from starting.
+Python 3.13 or later is required.
 
-## Health
+```sh
+make install
+make migrate
+make run
+```
 
-Liveness is process-only. Readiness checks the database and returns 503 when persistence is unavailable.
+`make migrate` creates the local `data/` directory and applies the Alembic migrations. `make run` runs the migrations before starting Uvicorn. If a migration fails, the server does not start.
 
-## Shutdown
+Run the test suite and syntax check with:
 
-A normal container stop sends SIGTERM. Uvicorn finishes the FastAPI lifespan shutdown, which disposes the SQLAlchemy engine before exit.
+```sh
+make test
+make check
+```
+
+The check target runs Python's `compileall`; it does not run a style linter.
+
+## Container
+
+```sh
+docker compose up --build -d
+docker compose ps
+curl http://127.0.0.1:8000/health/ready
+docker compose logs service
+docker compose down
+```
+
+The database and backups are kept in named Docker volumes. Compose publishes the application port on the host's loopback address only.
+
+## Health checks
+
+`/health/live` checks the process. `/health/ready` checks database access and returns HTTP 503 when that query fails. A live process is not necessarily ready to serve requests that need the database.
 
 ## Backup and restore
 
-Run make backup to create a consistent SQLite backup. Restore accepts a backup path, runs PRAGMA integrity_check, and only then replaces the configured database file.
+For a local database, create a backup with:
 
-## Failure boundaries
+```sh
+make backup
+```
 
-- Missing work: 404 work_item_not_found.
-- Illegal state transition: 409 invalid_state_transition.
-- Malformed request: 422 validation_error.
-- Database readiness failure: 503 not_ready.
-- Migration failure: startup stops instead of serving an unknown schema.
+The command prints the backup path. To restore one:
 
-The later release system should be able to verify startup and health; the later execution system should be able to consume work-item state; the later observability system should be able to correlate request IDs and timestamps.
+```sh
+BACKUP_PATH=backups/foundation-<timestamp>.db make restore
+```
+
+Use the actual path from the backup command, and stop the service before restoring. The restore script runs SQLite's `PRAGMA integrity_check` before copying the file over the configured database. It does not stop the service for you or verify that the backup is the newest one.
+
+These Makefile commands use the local database configuration. For a container deployment, run the backup or restore script against the database in the same volume and configuration used by the service.
+
+## Errors worth knowing
+
+| Situation | HTTP status | Error code |
+| --- | --- | --- |
+| Work item not found | 404 | `work_item_not_found` |
+| Invalid state change | 409 | `invalid_state_transition` |
+| Request validation failed | 422 | `validation_error` |
+| Database readiness check failed | 503 | `not_ready` |
+
+API errors include a request ID. The middleware also returns that ID in the `X-Request-ID` response header.

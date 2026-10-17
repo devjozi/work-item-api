@@ -1,62 +1,102 @@
 # Service Operating Foundation
 
-A deliberately small service whose value is in the engineering boundaries around the application rather than in application complexity.
+This is a small FastAPI service for recording work items and tracking their state. I built it to keep a few operational details explicit: startup vs readiness, valid state changes, database migrations, container networking, and recovery from backup.
 
-It demonstrates process lifecycle, HTTP boundaries, durable persistence, schema migrations, environment-driven configuration, structured errors, liveness/readiness, container packaging, backup/restore, tests and CI.
+It stores work; it does not execute it. There is no worker, scheduler, or queue in this repo.
 
-## Local
+## What it covers
 
-Requires Python 3.13+.
+- Create, list, and inspect work items through an HTTP API.
+- Allow only defined state changes. Invalid transitions return HTTP 409.
+- Keep process liveness separate from database readiness.
+- Apply schema changes with Alembic.
+- Return consistent API errors with a request ID.
+- Run in Docker Compose with the application port published on `127.0.0.1`.
+- Back up SQLite using its online backup API and check integrity before restore.
+- Run tests, check migrations, build the container, and smoke-test it in GitHub Actions.
 
-    python -m pip install -r requirements-dev.txt
-    make migrate
-    make test
-    make run
+## Run locally
 
-The service listens on http://127.0.0.1:8000.
+Requires Python 3.13 or later.
 
-Health:
+```sh
+make install
+make migrate
+make run
+```
 
-    curl http://127.0.0.1:8000/health/live
-    curl http://127.0.0.1:8000/health/ready
+The API listens on [http://127.0.0.1:8000](http://127.0.0.1:8000). `make run` applies migrations before starting the server. The local database is `data/foundation.db`.
 
-Create work:
+Run the checks separately:
 
-    curl -X POST http://127.0.0.1:8000/v1/work-items -H 'content-type: application/json' -d '{"name":"nightly-backup","payload":{"source":"demo"}}'
+```sh
+make test
+make check
+```
 
-State transitions are explicit: pending → running → succeeded|failed, with failed → pending allowed for retry. Successful items are terminal.
+`make check` compiles the Python files. It is a syntax check, not a style linter.
 
-## Container
+## Try the API
 
-    docker compose up --build -d
-    docker compose ps
-    curl http://127.0.0.1:8000/health/ready
-    docker compose down
+Liveness only confirms that the process responds. Readiness also checks the database.
 
-The host port is published only on loopback. No database administration port is exposed.
+```sh
+curl http://127.0.0.1:8000/health/live
+curl http://127.0.0.1:8000/health/ready
+```
 
-## Recovery
+Create a work item:
 
-    make backup
-    BACKUP_PATH=backups/foundation-<timestamp>.db make restore
+```sh
+curl -X POST http://127.0.0.1:8000/v1/work-items \
+  -H 'content-type: application/json' \
+  -d '{"name":"nightly-backup","payload":{"source":"demo"}}'
+```
 
-Backups use SQLite's online backup API. Restore validates SQLite integrity before replacing the configured database.
+A new item starts as `pending`. The API accepts these state changes:
 
-## Architecture and operations
+| Current state | Allowed next states |
+| --- | --- |
+| `pending` | `running`, `failed` |
+| `running` | `succeeded`, `failed` |
+| `failed` | `pending` |
+| `succeeded` | None |
 
-See docs/ARCHITECTURE.md, docs/OPERATIONS.md and docs/BUILD-NOTES.md.
+A successful item cannot be moved back into work. A failed item can be reset to `pending` for another attempt, but this service does not perform the retry itself.
+
+## Run in a container
+
+```sh
+docker compose up --build -d
+docker compose ps
+curl http://127.0.0.1:8000/health/ready
+docker compose down
+```
+
+Compose keeps the published application port on the local machine. It does not publish a database administration port.
+
+## Backup and restore
+
+For the local database:
+
+```sh
+make backup
+BACKUP_PATH=backups/foundation-<timestamp>.db make restore
+```
+
+Replace the placeholder with the path printed by `make backup`. Restore runs SQLite's `PRAGMA integrity_check` before copying the backup over the configured database file. Stop the service before restoring so it cannot write to the database during the copy.
 
 ## API
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | /health/live | Process liveness |
-| GET | /health/ready | Persistence readiness |
-| POST | /v1/work-items | Create durable work |
-| GET | /v1/work-items | List work |
-| GET | /v1/work-items/{id} | Inspect work |
-| PATCH | /v1/work-items/{id}/state | Advance state |
+| GET | `/health/live` | Check the process |
+| GET | `/health/ready` | Check database access |
+| POST | `/v1/work-items` | Create a work item |
+| GET | `/v1/work-items` | List work items |
+| GET | `/v1/work-items/{id}` | Get one work item |
+| PATCH | `/v1/work-items/{id}/state` | Change its state |
 
-## Boundary
+## What's not here
 
-The service owns durable work state; it does not execute the work itself. That makes this workload a stable target for later release verification, bounded execution and observability systems.
+There is no worker, queue, scheduler, authentication layer, or production monitoring setup. The API saves work and enforces its state rules; it does not claim that a job has run just because a record exists.
