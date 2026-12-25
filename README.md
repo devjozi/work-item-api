@@ -1,35 +1,50 @@
 # FieldDesk
 
-Offline-first field-service management and proof-of-service for small technical service businesses.
+**Field service management for small technical service teams.**
 
-**Repository:** `devjozi/work-item-api` — the existing Work Item API backend foundation. The repository name and commit history are intentionally retained.
+FieldDesk is a product direction for helping technical service businesses manage service requests, work orders, technician assignments, and evidence that work was completed. The longer-term direction includes dependable field workflows when connectivity is unreliable. Offline capture and synchronization are not implemented yet.
 
-It stores work; it does not execute it. There is no worker, scheduler, or queue in this repo.
+**Repository:** `devjozi/work-item-api`. This repository contains an early Work Item API backend foundation, not the complete FieldDesk product. Its existing repository name and commit history are retained.
 
+## What this repository implements
 
-## Product context: FieldDesk
+The current service is a small FastAPI API for generic work-item records. It can:
 
-**FieldDesk** is the approved project/product name for an offline-first Field Service Management and proof-of-service product for small technical service businesses. The initial customer-segment hypothesis is small CCTV, networking and low-voltage installation/maintenance operators in Accra, Ghana. The name is approved for project and portfolio use; this does not imply trademark, company-name, domain or other public brand clearance.
+- Create, list, and retrieve work items.
+- Validate work-item state changes and reject invalid transitions with HTTP 409.
+- Distinguish process liveness from database readiness.
+- Persist data with SQLAlchemy and SQLite, with schema migrations managed by Alembic.
+- Create and restore SQLite backups using the provided scripts.
+- Run tests, check migrations, build a container, and perform a container smoke test in GitHub Actions.
 
-This repository remains `devjozi/work-item-api` and preserves its commit history. It contains the existing Work Item API backend foundation—not the complete FieldDesk product. The canonical product charter and PRD are maintained in the project requirements workspace. Requirements discovery and system design come before feature expansion.
+A work item's state is stored data. The API does not execute the underlying work, schedule it, or retry it. A record marked `running` or `succeeded` does not mean this service performed a job.
 
-The intended FieldDesk workflow connects customer requests, work orders, technician assignment, field execution, proof of completed work, customer acknowledgement and basic equipment/service history. Offline technician capture and reliable synchronization are central design requirements, not shipped capabilities.
+## Product direction and current limits
 
-**The FieldDesk product workflows are not implemented in this repository today.** The current code remains the small Work Item API described below: it stores generic work-item records and validates their state transitions. It does not currently provide customer or asset records, technician/mobile workflows, offline capture or synchronization, proof-of-service reports, customer acknowledgement, authentication/tenant isolation, AI-assisted intake, or a FieldDesk production deployment. These are future product/engineering gates, not shipped features.
+The intended FieldDesk workflow is to connect service requests and work orders with technician coordination, job progress, and proof of completed work.
 
-**Build boundary:** no FieldDesk-specific product features should be added until customer/workflow discovery and the product/system-design gate have produced approved requirements, state models, API contracts, permissions, privacy boundaries and an offline-sync design.
+The following product capabilities are not implemented in this repository:
 
+- Customer, site, and equipment records.
+- Technician assignment, dispatch, or a mobile field application.
+- Offline work capture and synchronization.
+- Proof-of-service reports or customer acknowledgement.
+- User authentication or organisation-level data isolation.
+- A background worker, queue, or scheduler.
 
-## What it covers
+The current code should therefore be assessed as a small backend foundation, not as a working field-service management application.
 
-- Create, list, and inspect work items through an HTTP API.
-- Allow only defined state changes. Invalid transitions return HTTP 409.
-- Keep process liveness separate from database readiness.
-- Apply schema changes with Alembic.
-- Return consistent API errors with a request ID.
-- Run in Docker Compose with the application port published on `127.0.0.1`.
-- Back up SQLite using its online backup API and check integrity before restore.
-- Run tests, check migrations, build the container, and smoke-test it in GitHub Actions.
+## Architecture
+
+The current request path is:
+
+```text
+HTTP client → FastAPI route → domain function → SQLAlchemy session → SQLite
+```
+
+The API layer handles HTTP validation and error responses. Domain functions implement work-item operations and state-transition rules.
+
+See [Architecture](docs/ARCHITECTURE.md), [Engineering decisions](docs/ENGINEERING-DECISIONS.md), and [Operations](docs/OPERATIONS.md) for details about the implementation that exists today.
 
 ## Run locally
 
@@ -41,9 +56,9 @@ make migrate
 make run
 ```
 
-The API listens on [http://127.0.0.1:8000](http://127.0.0.1:8000). `make run` applies migrations before starting the server. The local database is `data/foundation.db`.
+The API listens on [http://127.0.0.1:8000](http://127.0.0.1:8000). The local database defaults to `data/foundation.db`.
 
-Run the checks separately:
+Run the existing checks:
 
 ```sh
 make test
@@ -54,7 +69,7 @@ make check
 
 ## Try the API
 
-Liveness only confirms that the process responds. Readiness also checks the database.
+Liveness checks whether the process responds. Readiness also checks database access.
 
 ```sh
 curl http://127.0.0.1:8000/health/live
@@ -69,7 +84,7 @@ curl -X POST http://127.0.0.1:8000/v1/work-items \
   -d '{"name":"nightly-backup","payload":{"source":"demo"}}'
 ```
 
-A new item starts as `pending`. The API accepts these state changes:
+A new item starts as `pending`. The API permits these transitions:
 
 | Current state | Allowed next states |
 | --- | --- |
@@ -78,7 +93,7 @@ A new item starts as `pending`. The API accepts these state changes:
 | `failed` | `pending` |
 | `succeeded` | None |
 
-A successful item cannot be moved back into work. A failed item can be reset to `pending` for another attempt, but this service does not perform the retry itself.
+A successful item cannot be moved back into work. A failed item can be reset to `pending`, but the service does not perform a retry.
 
 ## Run in a container
 
@@ -89,20 +104,11 @@ curl http://127.0.0.1:8000/health/ready
 docker compose down
 ```
 
-Compose keeps the published application port on the local machine. It does not publish a database administration port.
+Compose publishes the application port on the host's loopback address. It does not publish a database administration port.
 
-## Backup and restore
+For backup and restore instructions, including the restore safety procedure, see [Operations](docs/OPERATIONS.md).
 
-For the local database:
-
-```sh
-make backup
-BACKUP_PATH=backups/foundation-<timestamp>.db make restore
-```
-
-Replace the placeholder with the path printed by `make backup`. Restore runs SQLite's `PRAGMA integrity_check` before copying the backup over the configured database file. Stop the service before restoring so it cannot write to the database during the copy.
-
-## API
+## API reference
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -113,6 +119,6 @@ Replace the placeholder with the path printed by `make backup`. Restore runs SQL
 | GET | `/v1/work-items/{id}` | Get one work item |
 | PATCH | `/v1/work-items/{id}/state` | Change its state |
 
-## What's not here
+## Project status
 
-There is no worker, queue, scheduler, authentication layer, or production monitoring setup. The API saves work and enforces its state rules; it does not claim that a job has run just because a record exists.
+This repository demonstrates a runnable API foundation and its supporting tests, migrations, container setup, and recovery scripts. The broader FieldDesk workflows described above remain product direction; they should not be mistaken for shipped functionality.
