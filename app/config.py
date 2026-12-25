@@ -13,7 +13,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "Service Operating Foundation"
+    app_name: str = "FieldDesk API"
     environment: str = "local"
     host: str = "127.0.0.1"
     port: int = 8000
