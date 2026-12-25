@@ -1,14 +1,18 @@
-# Architecture
+# FieldDesk backend architecture
+
+> **Scope:** This document describes the implementation in this repository today. It is not a design specification for the complete FieldDesk product.
 
 ## Request path
 
-An HTTP request reaches FastAPI, which calls a domain function. The function reads or writes through a SQLAlchemy session; this example uses SQLite.
+An HTTP request reaches FastAPI, which calls a domain function. The function reads or writes through a SQLAlchemy session; the configured default database is SQLite.
 
-```
+```text
 Client → FastAPI route → domain function → SQLAlchemy → SQLite
 ```
 
-The domain functions handle work-item creation, lookup, listing, and state changes. The API layer turns expected errors into HTTP responses with a code, message, and request ID.
+The domain functions handle work-item creation, lookup, listing, and state changes. The API layer turns expected errors into HTTP responses with an error code, message, and request ID.
+
+This service records work-item state only. It does not claim, execute, schedule, or retry work.
 
 ## Work-item states
 
@@ -22,8 +26,6 @@ A work item has an ID, name, state, optional JSON payload, optional error messag
 | `succeeded` | None |
 
 The rules live in `ALLOWED_TRANSITIONS`. The API rejects an invalid change with HTTP 409 rather than storing an arbitrary state. Repeating the current state is accepted; an actual change must follow the table.
-
-This service records state only. It does not claim a work item, run it, schedule it, or retry it.
 
 ## Health and process lifecycle
 
@@ -40,4 +42,6 @@ Inside the container, Uvicorn listens on `0.0.0.0:8000`. Compose publishes it as
 
 ## Storage choice
 
-The default database is `data/foundation.db`. Set `FOUNDATION_DATABASE_URL` to configure another SQLAlchemy database URL. A different database also needs the right driver and a check that the migrations work with it; this repository only demonstrates the SQLite path.
+The default database is `data/foundation.db`. Set `FOUNDATION_DATABASE_URL` to configure another SQLAlchemy database URL. A different database also needs the appropriate driver and a check that the migrations work with it; this repository currently demonstrates the SQLite path.
+
+The existing `FOUNDATION_` configuration prefix and `foundation.db` filename are retained implementation identifiers. They have not been renamed as part of the public FieldDesk repositioning.
