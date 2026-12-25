@@ -22,13 +22,13 @@ jobs:
       - run: FOUNDATION_DATABASE_URL=sqlite:///./data/test.db pytest -q
       - run: FOUNDATION_DATABASE_URL=sqlite:///./data/test.db python -m alembic check
       - name: Build container
-        run: docker build -t service-operating-foundation:ci .
+        run: docker build -t fielddesk-api:ci .
       - name: Container smoke test
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name foundation-ci -p 127.0.0.1:18000:8000 service-operating-foundation:ci
-          trap 'docker logs foundation-ci || true; docker rm -f foundation-ci || true' EXIT
+          docker run -d --name fielddesk-api-ci -p 127.0.0.1:18000:8000 fielddesk-api:ci
+          trap 'docker logs fielddesk-api-ci || true; docker rm -f fielddesk-api-ci || true' EXIT
           for _ in {1..30}; do
             if curl -fsS http://127.0.0.1:18000/health/ready >/dev/null; then
               break
@@ -39,4 +39,4 @@ jobs:
           curl -fsS -X POST http://127.0.0.1:18000/v1/work-items \
             -H 'content-type: application/json' \
             -d '{"name":"ci-smoke","payload":{"source":"github-actions"}}' >/dev/null
-          docker stop foundation-ci
+          docker stop fielddesk-api-ci
