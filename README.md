@@ -1,17 +1,23 @@
-# Work Item API
+# FieldDesk
 
-Track work items, enforce valid state changes, and check database health through a small HTTP API.
+Offline-first field-service management and proof-of-service for small technical service businesses.
+
+**Repository:** `devjozi/work-item-api` — the existing Work Item API backend foundation. The repository name and commit history are intentionally retained.
 
 It stores work; it does not execute it. There is no worker, scheduler, or queue in this repo.
 
 
-## Product context: field-service management and proof-of-service
+## Product context: FieldDesk
 
-This repository is the existing backend foundation for a product direction being developed around field-service management for small technical service businesses. The initial customer/vertical hypothesis is CCTV, networking and low-voltage installation and maintenance businesses in Accra, Ghana. The specific workflow and willingness to pay still require customer discovery; this is not a validated market claim.
+**FieldDesk** is the approved project/product name for an offline-first Field Service Management and proof-of-service product for small technical service businesses. The initial customer-segment hypothesis is small CCTV, networking and low-voltage installation/maintenance operators in Accra, Ghana. The name is approved for project and portfolio use; this does not imply trademark, company-name, domain or other public brand clearance.
 
-The intended product direction is to connect customer requests, work orders, technician assignment, field execution, evidence of completed work, customer acknowledgement and basic equipment/service history. Offline technician capture and reliable synchronization are central design goals for the proposed MVP.
+This repository remains `devjozi/work-item-api` and preserves its commit history. It contains the existing Work Item API backend foundation—not the complete FieldDesk product. The canonical product charter and PRD are maintained in the project requirements workspace. Requirements discovery and system design come before feature expansion.
 
-**That broader product is not implemented in this repository today.** The current code remains the small Work Item API described below: it stores work-item records and validates their state transitions. It does not currently provide customer or asset records, technician/mobile workflows, offline capture or synchronization, proof-of-service reports, customer acknowledgement, authentication/tenant isolation, AI-assisted intake, or a production deployment. These are future product/engineering gates, not shipped features.
+The intended FieldDesk workflow connects customer requests, work orders, technician assignment, field execution, proof of completed work, customer acknowledgement and basic equipment/service history. Offline technician capture and reliable synchronization are central design requirements, not shipped capabilities.
+
+**The FieldDesk product workflows are not implemented in this repository today.** The current code remains the small Work Item API described below: it stores generic work-item records and validates their state transitions. It does not currently provide customer or asset records, technician/mobile workflows, offline capture or synchronization, proof-of-service reports, customer acknowledgement, authentication/tenant isolation, AI-assisted intake, or a FieldDesk production deployment. These are future product/engineering gates, not shipped features.
+
+**Build boundary:** no FieldDesk-specific product features should be added until customer/workflow discovery and the product/system-design gate have produced approved requirements, state models, API contracts, permissions, privacy boundaries and an offline-sync design.
 
 
 ## What it covers
