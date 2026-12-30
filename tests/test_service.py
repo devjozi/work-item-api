@@ -12,32 +12,38 @@ def test_health(client):
     assert client.get("/health/ready").json() == {"status": "ready"}
 
 
-def test_lifecycle(client):
+def test_job_lifecycle(client):
     created = client.post(
-        "/v1/work-items",
+        "/v1/jobs",
         json={"name": "nightly-backup", "payload": {"source": "demo"}},
     )
     assert created.status_code == 201
-    item_id = created.json()["id"]
+    job_id = created.json()["id"]
     assert client.patch(
-        f"/v1/work-items/{item_id}/state",
+        f"/v1/jobs/{job_id}/state",
         json={"state": "running"},
     ).status_code == 200
     done = client.patch(
-        f"/v1/work-items/{item_id}/state",
+        f"/v1/jobs/{job_id}/state",
         json={"state": "succeeded"},
     )
     assert done.status_code == 200
     assert done.json()["state"] == "succeeded"
 
 
-def test_invalid_transition_is_structured(client):
-    item_id = client.post(
-        "/v1/work-items",
+
+def test_legacy_work_item_route_remains_compatible(client):
+    created = client.post("/v1/work-items", json={"name": "legacy-client"})
+    assert created.status_code == 201
+    assert created.json()["name"] == "legacy-client"
+
+def test_invalid_job_transition_is_structured(client):
+    job_id = client.post(
+        "/v1/jobs",
         json={"name": "bad-transition"},
     ).json()["id"]
     response = client.patch(
-        f"/v1/work-items/{item_id}/state",
+        f"/v1/jobs/{job_id}/state",
         json={"state": "succeeded"},
     )
     assert response.status_code == 409
@@ -45,17 +51,17 @@ def test_invalid_transition_is_structured(client):
     assert response.headers["X-Request-ID"] == response.json()["error"]["request_id"]
 
 
-def test_missing_item_is_structured(client):
+def test_missing_job_is_structured(client):
     response = client.get(
-        "/v1/work-items/00000000-0000-0000-0000-000000000000"
+        "/v1/jobs/00000000-0000-0000-0000-000000000000"
     )
     assert response.status_code == 404
-    assert response.json()["error"]["code"] == "work_item_not_found"
+    assert response.json()["error"]["code"] == "job_not_found"
 
 
 def test_backup_and_restore_round_trip(client, monkeypatch):
     created = client.post(
-        "/v1/work-items",
+        "/v1/jobs",
         json={"name": "recovery-drill"},
     )
     assert created.status_code == 201
@@ -68,7 +74,7 @@ def test_backup_and_restore_round_trip(client, monkeypatch):
         assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert (
             db.execute(
-                "SELECT COUNT(*) FROM work_items WHERE name = ?",
+                "SELECT COUNT(*) FROM jobs WHERE name = ?",
                 ("recovery-drill",),
             ).fetchone()[0]
             == 1
@@ -83,7 +89,7 @@ def test_backup_and_restore_round_trip(client, monkeypatch):
         assert db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert (
             db.execute(
-                "SELECT COUNT(*) FROM work_items WHERE name = ?",
+                "SELECT COUNT(*) FROM jobs WHERE name = ?",
                 ("recovery-drill",),
             ).fetchone()[0]
             == 1

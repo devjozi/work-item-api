@@ -36,7 +36,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:18000/health/live >/dev/null
-          curl -fsS -X POST http://127.0.0.1:18000/v1/work-items \
+          curl -fsS -X POST http://127.0.0.1:18000/v1/jobs \
             -H 'content-type: application/json' \
             -d '{"name":"ci-smoke","payload":{"source":"github-actions"}}' >/dev/null
           docker stop fielddesk-api-ci

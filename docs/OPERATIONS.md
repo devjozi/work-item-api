@@ -10,7 +10,7 @@ make migrate
 make run
 ```
 
-`make migrate` creates the local `data/` directory and applies the Alembic migrations. `make run` runs the migrations before starting Uvicorn. If a migration fails, the server does not start.
+`make migrate` creates the local `data/` directory and applies the Alembic migrations. Existing databases are upgraded from `work_items` to `jobs` by revision `0002_rename_work_items_to_jobs`. `make run` runs the migrations before starting Uvicorn. If a migration fails, the server does not start.
 
 Run the test suite and syntax check with:
 
@@ -59,7 +59,7 @@ These Makefile commands use the local database configuration. For a container de
 
 | Situation | HTTP status | Error code |
 | --- | --- | --- |
-| Work item not found | 404 | `work_item_not_found` |
+| Job not found | 404 | `job_not_found` |
 | Invalid state change | 409 | `invalid_state_transition` |
 | Request validation failed | 422 | `validation_error` |
 | Database readiness check failed | 503 | `not_ready` |

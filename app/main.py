@@ -12,14 +12,14 @@ from app.config import get_settings
 from app.db import SessionLocal, engine, get_db
 from app.domain import (
     DomainError,
-    WorkItemCreate,
-    WorkItemResponse,
-    WorkItemStateUpdate,
+    JobCreate,
+    JobResponse,
+    JobStateUpdate,
     check_database,
-    create_work_item,
-    get_work_item,
-    list_work_items,
-    update_state,
+    create_job,
+    get_job,
+    list_jobs,
+    update_job_state,
 )
 
 settings = get_settings()
@@ -45,11 +45,11 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     description=(
-        "A small API for saving work items and tracking their state. "
+        "A small API for saving job records and tracking their state. "
         "It checks database readiness and supports SQLite backup and restore; "
         "it does not execute jobs."
     ),
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 
@@ -112,35 +112,51 @@ def ready():
     return {"status": "ready"}
 
 
-@app.post("/v1/work-items", response_model=WorkItemResponse, status_code=201)
-def create_item(
-    command: WorkItemCreate,
+@app.post("/v1/jobs", response_model=JobResponse, status_code=201)
+@app.post(
+    "/v1/work-items", response_model=JobResponse, status_code=201,
+    include_in_schema=False, deprecated=True,
+)
+def create_job_route(
+    command: JobCreate,
     db: Session = Depends(get_db),
-) -> WorkItemResponse:
-    return create_work_item(db, command)
+) -> JobResponse:
+    return create_job(db, command)
 
 
-@app.get("/v1/work-items", response_model=list[WorkItemResponse])
-def list_items(
+@app.get("/v1/jobs", response_model=list[JobResponse])
+@app.get(
+    "/v1/work-items", response_model=list[JobResponse],
+    include_in_schema=False, deprecated=True,
+)
+def list_job_records(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-) -> list[WorkItemResponse]:
-    return list_work_items(db, limit=limit, offset=offset)
+) -> list[JobResponse]:
+    return list_jobs(db, limit=limit, offset=offset)
 
 
-@app.get("/v1/work-items/{item_id}", response_model=WorkItemResponse)
-def get_item(
-    item_id: UUID,
+@app.get("/v1/jobs/{job_id}", response_model=JobResponse)
+@app.get(
+    "/v1/work-items/{job_id}", response_model=JobResponse,
+    include_in_schema=False, deprecated=True,
+)
+def get_job_record(
+    job_id: UUID,
     db: Session = Depends(get_db),
-) -> WorkItemResponse:
-    return get_work_item(db, item_id)
+) -> JobResponse:
+    return get_job(db, job_id)
 
 
-@app.patch("/v1/work-items/{item_id}/state", response_model=WorkItemResponse)
-def change_state(
-    item_id: UUID,
-    command: WorkItemStateUpdate,
+@app.patch("/v1/jobs/{job_id}/state", response_model=JobResponse)
+@app.patch(
+    "/v1/work-items/{job_id}/state", response_model=JobResponse,
+    include_in_schema=False, deprecated=True,
+)
+def change_job_state(
+    job_id: UUID,
+    command: JobStateUpdate,
     db: Session = Depends(get_db),
-) -> WorkItemResponse:
-    return update_state(db, item_id, command)
+) -> JobResponse:
+    return update_job_state(db, job_id, command)
