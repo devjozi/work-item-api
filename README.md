@@ -4,7 +4,7 @@
 
 FieldDesk is a product direction for helping technical service businesses manage service requests, work orders, technician assignments, and evidence that work was completed. The longer-term direction includes dependable field workflows when connectivity is unreliable. Offline capture and synchronization are not implemented yet.
 
-**Repository:** `devjozi/job-api`. This repository contains an early Job API backend foundation, not the complete FieldDesk product. Its existing repository name and commit history are retained.
+**Repository:** `devjozi/work-item-api`. This repository contains an early FieldDesk backend foundation, not the complete FieldDesk product. Its existing repository name and commit history are retained.
 
 ## What this repository implements
 
@@ -84,7 +84,7 @@ curl -X POST http://127.0.0.1:8000/v1/jobs \
   -d '{"name":"nightly-backup","payload":{"source":"demo"}}'
 ```
 
-A new item starts as `pending`. The API permits these transitions:
+A new job starts as `pending`. The API permits these transitions:
 
 | Current state | Allowed next states |
 | --- | --- |
@@ -93,7 +93,7 @@ A new item starts as `pending`. The API permits these transitions:
 | `failed` | `pending` |
 | `succeeded` | None |
 
-A successful item cannot be moved back into work. A failed item can be reset to `pending`, but the service does not perform a retry.
+A successful job cannot be moved back into work. A failed job can be reset to `pending`, but the service does not perform a retry.
 
 ## Run in a container
 
@@ -119,7 +119,7 @@ For backup and restore instructions, including the restore safety procedure, see
 | GET | `/v1/jobs/{id}` | Get one job |
 | PATCH | `/v1/jobs/{id}/state` | Change its state |
 
-The former `/v1/jobs` route family remains available as a hidden, deprecated compatibility alias. New clients should use `/v1/jobs`.
+The former `/v1/work-items` route family remains available as a hidden, deprecated compatibility alias. New clients should use `/v1/jobs`.
 
 ## Project status
 
