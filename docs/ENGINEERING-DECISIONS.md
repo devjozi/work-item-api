@@ -2,6 +2,10 @@
 
 This document records the reasoning behind the implementation choices in the current FieldDesk backend foundation.
 
+## Keep the FieldDesk terms distinct
+
+A Service Request captures what a customer asks for. A Work Order represents an authorised service engagement. A Job is the piece of work tracked by this API, while a Task is a smaller activity within a job. The current implementation only provides the generic Job record; the other concepts are product-domain direction, not shipped entities.
+
 ## Preserve data when renaming the table
 
 The original `work_items` table is renamed to `jobs` through a new Alembic revision. The initial migration remains unchanged. A migration test upgrades a database containing an existing record and verifies the record survives. The previous `/v1/work-items` routes remain deprecated compatibility aliases.
