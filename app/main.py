@@ -113,7 +113,7 @@ def ready():
 
 
 @app.post("/v1/jobs", response_model=JobResponse, status_code=201)
-@app.post("/v1/work-items", response_model=JobResponse, status_code=201, include_in_schema=False, deprecated=True)
+@app.post(\n    "/v1/work-items", response_model=JobResponse, status_code=201,\n    include_in_schema=False, deprecated=True,\n)
 def create_job_route(
     command: JobCreate,
     db: Session = Depends(get_db),
@@ -122,7 +122,7 @@ def create_job_route(
 
 
 @app.get("/v1/jobs", response_model=list[JobResponse])
-@app.get("/v1/work-items", response_model=list[JobResponse], include_in_schema=False, deprecated=True)
+@app.get(\n    "/v1/work-items", response_model=list[JobResponse],\n    include_in_schema=False, deprecated=True,\n)
 def list_job_records(
     limit: int = Query(50, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -132,7 +132,7 @@ def list_job_records(
 
 
 @app.get("/v1/jobs/{job_id}", response_model=JobResponse)
-@app.get("/v1/work-items/{job_id}", response_model=JobResponse, include_in_schema=False, deprecated=True)
+@app.get(\n    "/v1/work-items/{job_id}", response_model=JobResponse,\n    include_in_schema=False, deprecated=True,\n)
 def get_job_record(
     job_id: UUID,
     db: Session = Depends(get_db),
@@ -141,7 +141,7 @@ def get_job_record(
 
 
 @app.patch("/v1/jobs/{job_id}/state", response_model=JobResponse)
-@app.patch("/v1/work-items/{job_id}/state", response_model=JobResponse, include_in_schema=False, deprecated=True)
+@app.patch(\n    "/v1/work-items/{job_id}/state", response_model=JobResponse,\n    include_in_schema=False, deprecated=True,\n)
 def change_job_state(
     job_id: UUID,
     command: JobStateUpdate,
