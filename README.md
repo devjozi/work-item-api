@@ -4,20 +4,20 @@
 
 FieldDesk is a product direction for helping technical service businesses manage service requests, work orders, technician assignments, and evidence that work was completed. The longer-term direction includes dependable field workflows when connectivity is unreliable. Offline capture and synchronization are not implemented yet.
 
-**Repository:** `devjozi/work-item-api`. This repository contains an early Work Item API backend foundation, not the complete FieldDesk product. Its existing repository name and commit history are retained.
+**Repository:** `devjozi/job-api`. This repository contains an early Job API backend foundation, not the complete FieldDesk product. Its existing repository name and commit history are retained.
 
 ## What this repository implements
 
-The current service is a small FastAPI API for generic work-item records. It can:
+The current service is a small FastAPI API for generic job records. It can:
 
-- Create, list, and retrieve work items.
-- Validate work-item state changes and reject invalid transitions with HTTP 409.
+- Create, list, and retrieve job records.
+- Validate job state changes and reject invalid transitions with HTTP 409.
 - Distinguish process liveness from database readiness.
 - Persist data with SQLAlchemy and SQLite, with schema migrations managed by Alembic.
 - Create and restore SQLite backups using the provided scripts.
 - Run tests, check migrations, build a container, and perform a container smoke test in GitHub Actions.
 
-A work item's state is stored data. The API does not execute the underlying work, schedule it, or retry it. A record marked `running` or `succeeded` does not mean this service performed a job.
+A job's state is stored data. The API does not execute the underlying work, schedule it, or retry it. A record marked `running` or `succeeded` does not mean this service performed a job.
 
 ## Product direction and current limits
 
@@ -42,7 +42,7 @@ The current request path is:
 HTTP client → FastAPI route → domain function → SQLAlchemy session → SQLite
 ```
 
-The API layer handles HTTP validation and error responses. Domain functions implement work-item operations and state-transition rules.
+The API layer handles HTTP validation and error responses. Domain functions implement job operations and state-transition rules.
 
 See [Architecture](docs/ARCHITECTURE.md), [Engineering decisions](docs/ENGINEERING-DECISIONS.md), and [Operations](docs/OPERATIONS.md) for details about the implementation that exists today.
 
@@ -76,10 +76,10 @@ curl http://127.0.0.1:8000/health/live
 curl http://127.0.0.1:8000/health/ready
 ```
 
-Create a work item:
+Create a job record:
 
 ```sh
-curl -X POST http://127.0.0.1:8000/v1/work-items \
+curl -X POST http://127.0.0.1:8000/v1/jobs \
   -H 'content-type: application/json' \
   -d '{"name":"nightly-backup","payload":{"source":"demo"}}'
 ```
@@ -114,10 +114,12 @@ For backup and restore instructions, including the restore safety procedure, see
 | --- | --- | --- |
 | GET | `/health/live` | Check the process |
 | GET | `/health/ready` | Check database access |
-| POST | `/v1/work-items` | Create a work item |
-| GET | `/v1/work-items` | List work items |
-| GET | `/v1/work-items/{id}` | Get one work item |
-| PATCH | `/v1/work-items/{id}/state` | Change its state |
+| POST | `/v1/jobs` | Create a job |
+| GET | `/v1/jobs` | List job records |
+| GET | `/v1/jobs/{id}` | Get one job |
+| PATCH | `/v1/jobs/{id}/state` | Change its state |
+
+The former `/v1/work-items` route family remains available as a hidden, deprecated compatibility alias. New clients should use `/v1/jobs`.
 
 ## Project status
 
