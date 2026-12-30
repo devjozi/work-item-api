@@ -14,7 +14,7 @@ The domain functions handle job creation, lookup, listing, and state changes. Th
 
 This service records job state only. It does not claim, execute, schedule, or retry work.
 
-## Work-item states
+## Job states
 
 A job has an ID, name, state, optional JSON payload, optional error message, and created/updated timestamps.
 
