@@ -8,7 +8,7 @@ FieldDesk is a product direction for helping technical service businesses manage
 
 ## What this repository implements
 
-The current service is a small FastAPI API for generic job records. It can:
+The current service is a small FastAPI API for job records. It can:
 
 - Create, list, and retrieve job records.
 - Validate job state changes and reject invalid transitions with HTTP 409.
@@ -119,7 +119,7 @@ For backup and restore instructions, including the restore safety procedure, see
 | GET | `/v1/jobs/{id}` | Get one job |
 | PATCH | `/v1/jobs/{id}/state` | Change its state |
 
-The former `/v1/work-items` route family remains available as a hidden, deprecated compatibility alias. New clients should use `/v1/jobs`.
+The former `/v1/jobs` route family remains available as a hidden, deprecated compatibility alias. New clients should use `/v1/jobs`.
 
 ## Project status
 
