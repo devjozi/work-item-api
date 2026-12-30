@@ -12,7 +12,7 @@ A process can answer HTTP while its database is unavailable. `/health/live` chec
 
 ## Enforce job state transitions
 
-The allowed job transitions are defined in code. An invalid change returns HTTP 409 instead of storing a state the API does not permit. A failed item can return to `pending`, but the service does not initiate a retry.
+The allowed job transitions are defined in code. An invalid change returns HTTP 409 instead of storing a state the API does not permit. A failed job can return to `pending`, but the service does not initiate a retry.
 
 ## Apply migrations before serving traffic
 
