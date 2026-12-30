@@ -45,7 +45,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     description=(
-        "A small API for saving work items and tracking their state. "
+        "A small API for saving job records and tracking their state. "
         "It checks database readiness and supports SQLite backup and restore; "
         "it does not execute jobs."
     ),
