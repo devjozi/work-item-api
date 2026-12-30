@@ -105,24 +105,24 @@ def utc_now() -> datetime:
 def create_job(db: Session, command: JobCreate) -> Job:
     """Save a new job in the pending state."""
     now = utc_now()
-    item = Job(
+    job = Job(
         name=command.name.strip(),
         state=JobState.PENDING,
         payload=command.payload,
         created_at=now,
         updated_at=now,
     )
-    db.add(item)
+    db.add(job)
     db.commit()
-    db.refresh(item)
-    return item
+    db.refresh(job)
+    return job
 
 
 def get_job(db: Session, job_id: UUID) -> Job:
-    item = db.get(Job, str(job_id))
-    if item is None:
-        raise NotFoundError(f"Work item {job_id} does not exist")
-    return item
+    job = db.get(Job, str(job_id))
+    if job is None:
+        raise NotFoundError(f"Job {job_id} does not exist")
+    return job
 
 
 def list_jobs(db: Session, limit: int, offset: int) -> list[Job]:
@@ -137,20 +137,20 @@ def list_jobs(db: Session, limit: int, offset: int) -> list[Job]:
 
 
 def update_job_state(db: Session, job_id: UUID, command: JobStateUpdate) -> Job:
-    item = get_job(db, job_id)
-    current, target = item.state, command.state
+    job = get_job(db, job_id)
+    current, target = job.state, command.state
     if target != current and target not in ALLOWED_TRANSITIONS[current]:
         raise InvalidTransitionError(
             f"Cannot move {job_id} from {current.value} to {target.value}"
         )
-    item.state = target
-    item.error_message = (
+    job.state = target
+    job.error_message = (
         command.error_message if target == JobState.FAILED else None
     )
-    item.updated_at = utc_now()
+    job.updated_at = utc_now()
     db.commit()
-    db.refresh(item)
-    return item
+    db.refresh(job)
+    return job
 
 
 def check_database(db: Session) -> None:
