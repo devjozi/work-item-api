@@ -10,13 +10,13 @@ An HTTP request reaches FastAPI, which calls a domain function. The function rea
 Client → FastAPI route → domain function → SQLAlchemy → SQLite
 ```
 
-The domain functions handle work-item creation, lookup, listing, and state changes. The API layer turns expected errors into HTTP responses with an error code, message, and request ID.
+The domain functions handle job creation, lookup, listing, and state changes. The API layer turns expected errors into HTTP responses with an error code, message, and request ID.
 
-This service records work-item state only. It does not claim, execute, schedule, or retry work.
+This service records job state only. It does not claim, execute, schedule, or retry work.
 
 ## Work-item states
 
-A work item has an ID, name, state, optional JSON payload, optional error message, and created/updated timestamps.
+A job has an ID, name, state, optional JSON payload, optional error message, and created/updated timestamps.
 
 | Current state | Allowed next states |
 | --- | --- |
@@ -26,6 +26,14 @@ A work item has an ID, name, state, optional JSON payload, optional error messag
 | `succeeded` | None |
 
 The rules live in `ALLOWED_TRANSITIONS`. The API rejects an invalid change with HTTP 409 rather than storing an arbitrary state. Repeating the current state is accepted; an actual change must follow the table.
+
+## API compatibility
+
+The canonical API route family is `/v1/jobs`. The former `/v1/work-items` routes remain available as deprecated aliases, excluded from the generated OpenAPI schema. New clients should use `/v1/jobs`.
+
+## Database migration
+
+Alembic revision `0002_rename_work_items_to_jobs` renames the original `work_items` table to `jobs` without dropping or recreating records. The initial revision remains unchanged.
 
 ## Health and process lifecycle
 
