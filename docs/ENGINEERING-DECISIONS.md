@@ -2,13 +2,17 @@
 
 This document records the reasoning behind the implementation choices in the current FieldDesk backend foundation.
 
+## Preserve data when renaming the table
+
+The original `work_items` table is renamed to `jobs` through a new Alembic revision. The initial migration remains unchanged. A migration test upgrades a database containing an existing record and verifies the record survives. The previous `/v1/work-items` routes remain deprecated compatibility aliases.
+
 ## Keep liveness separate from readiness
 
 A process can answer HTTP while its database is unavailable. `/health/live` checks only that the process responds; `/health/ready` makes a small query against the database. Keeping them separate makes the failure condition clearer to an operator.
 
-## Enforce work-item state transitions
+## Enforce job state transitions
 
-The allowed work-item transitions are defined in code. An invalid change returns HTTP 409 instead of storing a state the API does not permit. A failed item can return to `pending`, but the service does not initiate a retry.
+The allowed job transitions are defined in code. An invalid change returns HTTP 409 instead of storing a state the API does not permit. A failed item can return to `pending`, but the service does not initiate a retry.
 
 ## Apply migrations before serving traffic
 
@@ -22,6 +26,6 @@ The scripts do not stop the service before restore, select the newest backup, or
 
 ## Keep the service boundary explicit
 
-This repository implements a small API that stores generic work-item records and enforces their state changes. It does not provide a worker, scheduler, queue, authentication, distributed locking, or production monitoring. A stored state is not evidence that this service executed a job.
+This repository implements a small API that stores generic job records and enforces their state changes. It does not provide a worker, scheduler, queue, authentication, distributed locking, or production monitoring. A stored state is not evidence that this service executed a job.
 
 These limits describe the current implementation; they are not claims about the full FieldDesk product.
