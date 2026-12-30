@@ -21,6 +21,8 @@ A job's state is stored data. The API does not execute the underlying work, sche
 
 ## Product direction and current limits
 
+FieldDesk uses distinct domain terms: a **Service Request** is what the customer asks for; a **Work Order** is the authorised service engagement; a **Job** is the piece of work being tracked; and a **Task** is an individual activity within a job. The current API implements only the generic Job record and its state. It does not yet implement the other domain entities or their workflows.
+
 The intended FieldDesk workflow is to connect service requests and work orders with technician coordination, job progress, and proof of completed work.
 
 The following product capabilities are not implemented in this repository:
