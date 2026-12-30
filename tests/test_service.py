@@ -14,17 +14,17 @@ def test_health(client):
 
 def test_job_lifecycle(client):
     created = client.post(
-        "/v1/work-items",
+        "/v1/jobs",
         json={"name": "nightly-backup", "payload": {"source": "demo"}},
     )
     assert created.status_code == 201
     job_id = created.json()["id"]
     assert client.patch(
-        f"/v1/work-items/{job_id}/state",
+        f"/v1/jobs/{job_id}/state",
         json={"state": "running"},
     ).status_code == 200
     done = client.patch(
-        f"/v1/work-items/{job_id}/state",
+        f"/v1/jobs/{job_id}/state",
         json={"state": "succeeded"},
     )
     assert done.status_code == 200
@@ -39,11 +39,11 @@ def test_legacy_work_item_route_remains_compatible(client):
 
 def test_invalid_job_transition_is_structured(client):
     job_id = client.post(
-        "/v1/work-items",
+        "/v1/jobs",
         json={"name": "bad-transition"},
     ).json()["id"]
     response = client.patch(
-        f"/v1/work-items/{job_id}/state",
+        f"/v1/jobs/{job_id}/state",
         json={"state": "succeeded"},
     )
     assert response.status_code == 409
@@ -53,7 +53,7 @@ def test_invalid_job_transition_is_structured(client):
 
 def test_missing_job_is_structured(client):
     response = client.get(
-        "/v1/work-items/00000000-0000-0000-0000-000000000000"
+        "/v1/jobs/00000000-0000-0000-0000-000000000000"
     )
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "job_not_found"
@@ -61,7 +61,7 @@ def test_missing_job_is_structured(client):
 
 def test_backup_and_restore_round_trip(client, monkeypatch):
     created = client.post(
-        "/v1/work-items",
+        "/v1/jobs",
         json={"name": "recovery-drill"},
     )
     assert created.status_code == 201
