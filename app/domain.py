@@ -12,7 +12,7 @@ from app.db import Base
 
 
 class JobState(StrEnum):
-    """States a work item can move through."""
+    """States a job can move through."""
 
     PENDING = "pending"
     RUNNING = "running"
@@ -21,7 +21,7 @@ class JobState(StrEnum):
 
 
 class Job(Base):
-    """A saved work item; this service tracks it but does not run it."""
+    """A saved job; this service tracks it but does not run it."""
 
     __tablename__ = "jobs"
 
@@ -41,14 +41,14 @@ class Job(Base):
 
 
 class JobCreate(BaseModel):
-    """Fields accepted when creating a work item."""
+    """Fields accepted when creating a job."""
 
     name: str = Field(min_length=1, max_length=160)
     payload: dict[str, Any] | None = None
 
 
 class JobStateUpdate(BaseModel):
-    """Fields accepted when changing a work item's state."""
+    """Fields accepted when changing a job's state."""
 
     state: JobState
     error_message: str | None = Field(default=None, max_length=2000)
@@ -103,7 +103,7 @@ def utc_now() -> datetime:
 
 
 def create_job(db: Session, command: JobCreate) -> Job:
-    """Save a new work item in the pending state."""
+    """Save a new job in the pending state."""
     now = utc_now()
     item = Job(
         name=command.name.strip(),
