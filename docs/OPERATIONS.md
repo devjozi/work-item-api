@@ -59,7 +59,7 @@ These Makefile commands use the local database configuration. For a container de
 
 | Situation | HTTP status | Error code |
 | --- | --- | --- |
-| Work item not found | 404 | `job_not_found` |
+| Job not found | 404 | `job_not_found` |
 | Invalid state change | 409 | `invalid_state_transition` |
 | Request validation failed | 422 | `validation_error` |
 | Database readiness check failed | 503 | `not_ready` |
